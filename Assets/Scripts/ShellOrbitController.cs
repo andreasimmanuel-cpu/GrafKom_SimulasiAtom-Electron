@@ -1,15 +1,23 @@
 using UnityEngine;
 
+[RequireComponent(typeof(LineRenderer))]
 public class ShellOrbitController : MonoBehaviour
 {
-    [Header("Pengaturan Orbit")]
-    public float radius = 2.5f;
-    public float orbitSpeed = 60f;
-    public Color orbitColor = Color.cyan;
-    public int circleSegments = 64;
+    [Header("Pengaturan Orbit & Cincin 3D")]
+    public float radius = 3.8f;
+    public float orbitSpeed = 55f;
+    public float ringWidth = 0.045f;
+    public Material ringMaterial;
+    public int circleSegments = 96;
 
     private Transform[] electrons;
     private float[] currentAngles;
+    private LineRenderer lineRenderer;
+
+    void Awake()
+    {
+        SetupLineRenderer();
+    }
 
     void Start()
     {
@@ -23,6 +31,8 @@ public class ShellOrbitController : MonoBehaviour
             Vector3 localPos = electrons[i].localPosition;
             currentAngles[i] = Mathf.Atan2(localPos.z, localPos.x);
         }
+
+        Draw3DOrbitRing();
     }
 
     void Update()
@@ -39,28 +49,39 @@ public class ShellOrbitController : MonoBehaviour
 
             electrons[i].localPosition = new Vector3(x, 0f, z);
         }
-
-        DrawOrbitRing();
     }
 
-    void DrawOrbitRing()
+    void SetupLineRenderer()
     {
+        lineRenderer = GetComponent<LineRenderer>();
+        lineRenderer.useWorldSpace = false;
+        lineRenderer.loop = true;
+        lineRenderer.positionCount = circleSegments;
+        lineRenderer.startWidth = ringWidth;
+        lineRenderer.endWidth = ringWidth;
+        lineRenderer.numCapVertices = 4;
+
+        if (ringMaterial != null)
+            lineRenderer.material = ringMaterial;
+    }
+
+    void Draw3DOrbitRing()
+    {
+        if (lineRenderer == null) SetupLineRenderer();
+
         float angleStep = (2f * Mathf.PI) / circleSegments;
         for (int i = 0; i < circleSegments; i++)
         {
-            float a1 = i * angleStep;
-            float a2 = (i + 1) * angleStep;
-
-            Vector3 p1 = transform.TransformPoint(new Vector3(Mathf.Cos(a1) * radius, 0f, Mathf.Sin(a1) * radius));
-            Vector3 p2 = transform.TransformPoint(new Vector3(Mathf.Cos(a2) * radius, 0f, Mathf.Sin(a2) * radius));
-
-            Debug.DrawLine(p1, p2, orbitColor);
+            float angle = i * angleStep;
+            float x = Mathf.Cos(angle) * radius;
+            float z = Mathf.Sin(angle) * radius;
+            lineRenderer.SetPosition(i, new Vector3(x, 0f, z));
         }
     }
 
     void OnDrawGizmos()
     {
-        Gizmos.color = orbitColor;
+        Gizmos.color = new Color(0.75f, 0.6f, 0.4f, 1f);
         float angleStep = (2f * Mathf.PI) / circleSegments;
         for (int i = 0; i < circleSegments; i++)
         {
