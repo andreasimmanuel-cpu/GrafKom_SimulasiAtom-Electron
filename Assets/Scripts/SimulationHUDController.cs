@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 
 public class SimulationHUDController : MonoBehaviour
 {
@@ -10,16 +10,18 @@ public class SimulationHUDController : MonoBehaviour
     public Button cameraButton;
     public Button resetButton;
 
-    private bool isPaused = false;
-    private bool isCloseUp = false;
-
-    // Referensi ke kamera jika ada di scene
+    [Header("Referensi Kamera & Controller")]
+    public AtomCameraController cameraController;
     public Camera mainCamera;
     public Camera closeUpCamera;
 
+    private bool isPaused = false;
+
     void Start()
     {
-        // Set nilai awal slider jika ada
+        if (cameraController == null && mainCamera != null)
+            cameraController = mainCamera.GetComponent<AtomCameraController>();
+
         if (speedSlider != null)
         {
             speedSlider.minValue = 0f;
@@ -28,7 +30,6 @@ public class SimulationHUDController : MonoBehaviour
             speedSlider.onValueChanged.AddListener(OnSpeedChanged);
         }
 
-        // Daftarkan fungsi ke tombol-tombol
         if (playPauseButton != null)
             playPauseButton.onClick.AddListener(TogglePlayPause);
 
@@ -37,58 +38,44 @@ public class SimulationHUDController : MonoBehaviour
 
         if (resetButton != null)
             resetButton.onClick.AddListener(ResetSimulation);
-
-        // Atur kamera awal
-        UpdateCameraView();
     }
 
     void OnSpeedChanged(float value)
     {
-        // Mengatur kecepatan waktu simulasi
-        Time.timeScale = value;
+        if (!isPaused)
+            Time.timeScale = value;
     }
 
     void TogglePlayPause()
     {
         isPaused = !isPaused;
-        if (isPaused)
-        {
-            Time.timeScale = 0f; // Jeda simulasi
-        }
-        else
-        {
-            // Kembalikan ke nilai slider saat ini
-            Time.timeScale = speedSlider != null ? speedSlider.value : 1f;
-        }
+        Time.timeScale = isPaused ? 0f : (speedSlider != null ? speedSlider.value : 1f);
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
     }
 
     void SwitchCamera()
     {
-        isCloseUp = !isCloseUp;
-        UpdateCameraView();
+        Debug.Log("Tombol CameraButton berhasil diklik! Controller: " + cameraController); // <-- CUKUP TAMBAHKAN BARIS INI
+        if (cameraController != null)
+            cameraController.ToggleCloseUpCamera();
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
     }
 
-    void UpdateCameraView()
-    {
-        if (mainCamera != null && closeUpCamera != null)
-        {
-            mainCamera.gameObject.SetActive(!isCloseUp);
-            closeUpCamera.gameObject.SetActive(isCloseUp);
-        }
-    }
 
     void ResetSimulation()
     {
-        // Reset waktu dan kecepatan
         Time.timeScale = 1f;
         if (speedSlider != null)
             speedSlider.value = 1f;
 
         isPaused = false;
-        isCloseUp = false;
-        UpdateCameraView();
 
-        // Atau muat ulang scene jika ingin benar-benar bersih dari awal
-        // SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        if (cameraController != null)
+            cameraController.SetCameraMode(false);
+
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
     }
 }

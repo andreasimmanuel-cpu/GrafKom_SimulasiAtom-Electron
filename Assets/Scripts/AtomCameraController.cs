@@ -153,15 +153,23 @@ public class AtomCameraController : MonoBehaviour
         if (closeUpCamera == null)
         {
             isCloseUpActive = false;
-            if (mainCamera != null) mainCamera.enabled = true;
+            if (mainCamera != null)
+            {
+                mainCamera.gameObject.SetActive(true);
+                mainCamera.enabled = true;
+            }
             return;
         }
 
         isCloseUpActive = useCloseUp;
 
         if (mainCamera != null)
+        {
+            mainCamera.gameObject.SetActive(true);
             mainCamera.enabled = !isCloseUpActive;
+        }
 
+        closeUpCamera.gameObject.SetActive(true);
         closeUpCamera.enabled = isCloseUpActive;
     }
 
