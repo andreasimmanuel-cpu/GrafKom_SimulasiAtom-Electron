@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 
 [RequireComponent(typeof(LineRenderer))]
 public class ShellOrbitController : MonoBehaviour
@@ -9,6 +11,11 @@ public class ShellOrbitController : MonoBehaviour
     public float ringWidth = 0.045f;
     public Material ringMaterial;
     public int circleSegments = 96;
+
+    [Header("Tampilan Kecepatan UI (Opsional)")]
+    public TextMeshProUGUI speedValueTMP;
+    public Text speedValueLegacy;
+    public float baseSpeedForMultiplier = 55f;
 
     private Transform[] electrons;
     private float[] currentAngles;
@@ -33,6 +40,7 @@ public class ShellOrbitController : MonoBehaviour
         }
 
         Draw3DOrbitRing();
+        UpdateSpeedUI(orbitSpeed);
     }
 
     void Update()
@@ -49,6 +57,34 @@ public class ShellOrbitController : MonoBehaviour
 
             electrons[i].localPosition = new Vector3(x, 0f, z);
         }
+    }
+
+    // Dipakai jika SpeedSlider mengirim nilai kecepatan langsung (misalnya Min 0, Max 150)
+    public void SetOrbitSpeed(float newSpeed)
+    {
+        orbitSpeed = newSpeed;
+        UpdateSpeedUI(orbitSpeed);
+    }
+
+    // Dipakai jika SpeedSlider mengirim nilai pengali (misalnya Min 0, Max 3 -> tampil 1.0x)
+    public void SetSpeedMultiplier(float multiplier)
+    {
+        float reference = baseSpeedForMultiplier > 0.001f ? baseSpeedForMultiplier : 55f;
+        orbitSpeed = reference * multiplier;
+        UpdateSpeedUI(orbitSpeed, multiplier);
+    }
+
+    void UpdateSpeedUI(float currentSpeed, float? explicitMultiplier = null)
+    {
+        float reference = baseSpeedForMultiplier > 0.001f ? baseSpeedForMultiplier : 55f;
+        float mult = explicitMultiplier ?? (currentSpeed / reference);
+        string label = $"Kecepatan: {mult:0.0}x";
+
+        if (speedValueTMP != null)
+            speedValueTMP.text = label;
+
+        if (speedValueLegacy != null)
+            speedValueLegacy.text = label;
     }
 
     void SetupLineRenderer()
