@@ -57,33 +57,25 @@ public class ElementPresetManager : MonoBehaviour
         for (int i = 0; i < protonObjects.Length; i++)
         {
             if (protonObjects[i] != null)
-            {
                 protonObjects[i].SetActive(i < selected.protonCount);
-            }
         }
 
         for (int i = 0; i < neutronObjects.Length; i++)
         {
             if (neutronObjects[i] != null)
-            {
                 neutronObjects[i].SetActive(i < selected.neutronCount);
-            }
         }
 
         for (int i = 0; i < electronObjects.Length; i++)
         {
             if (electronObjects[i] != null)
-            {
                 electronObjects[i].SetActive(i < selected.electronCount);
-            }
         }
 
         for (int i = 0; i < orbitShells.Length; i++)
         {
             if (orbitShells[i] != null)
-            {
                 orbitShells[i].SetActive(i < selected.activeShells);
-            }
         }
 
         UpdateValenceHighlight();
@@ -100,14 +92,27 @@ public class ElementPresetManager : MonoBehaviour
     {
         if (electronObjects == null || normalElectronMaterial == null) return;
 
-        Transform outermostShell = null;
+        // Cari kulit aktif terluar yang memiliki minimal 1 elektron aktif
+        Transform outermostOccupiedShell = null;
         if (orbitShells != null)
         {
             for (int i = orbitShells.Length - 1; i >= 0; i--)
             {
-                if (orbitShells[i] != null && orbitShells[i].activeInHierarchy)
+                if (orbitShells[i] == null || !orbitShells[i].activeInHierarchy) continue;
+
+                bool hasActiveElectron = false;
+                foreach (GameObject e in electronObjects)
                 {
-                    outermostShell = orbitShells[i].transform;
+                    if (e != null && e.activeInHierarchy && e.transform.IsChildOf(orbitShells[i].transform))
+                    {
+                        hasActiveElectron = true;
+                        break;
+                    }
+                }
+
+                if (hasActiveElectron)
+                {
+                    outermostOccupiedShell = orbitShells[i].transform;
                     break;
                 }
             }
@@ -120,14 +125,14 @@ public class ElementPresetManager : MonoBehaviour
             Renderer rend = electron.GetComponentInChildren<Renderer>();
             if (rend == null) continue;
 
-            bool isOuter = (outermostShell != null && electron.transform.IsChildOf(outermostShell));
+            bool isOuter = (outermostOccupiedShell != null && electron.transform.IsChildOf(outermostOccupiedShell));
             if (isValenceHighlighted && isOuter && valenceElectronMaterial != null)
             {
-                rend.sharedMaterial = valenceElectronMaterial;
+                rend.material = valenceElectronMaterial;
             }
             else
             {
-                rend.sharedMaterial = normalElectronMaterial;
+                rend.material = normalElectronMaterial;
             }
         }
     }
